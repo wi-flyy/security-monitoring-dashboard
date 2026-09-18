@@ -1,0 +1,11 @@
+Fichier	Rôle en une phrase:
+
+__init__.py        	Assemble et lance l'application
+models.py	          Définit les tables de la base de données
+routes.py	          Définit les pages/URLs et leur logique
+forms.py	          Définit les formulaires et leur validation
+templates/        	Contient le HTML affiché à l'utilisateur
+static/	            Contient CSS/JS/images
+config.py         	Contient les réglages sensibles
+run.py	            Lance le serveur
+requirements.txt	  Liste des dépendances installées

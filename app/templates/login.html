@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion — SuiviSec</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0d3b66 0%, #1a5c8a 45%, #f5a623 150%);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        .login-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 2.5rem 2.25rem;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+        }
+
+        .login-logo {
+            display: block;
+            margin: 0 auto 1.25rem;
+            height: 72px;
+        }
+
+        .login-title {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: #1e2a3a;
+            margin-bottom: 0.25rem;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            color: #8a94a6;
+            font-size: 0.88rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .input-group-custom {
+            position: relative;
+            margin-bottom: 1.1rem;
+        }
+        .input-group-custom i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9aa5b5;
+            font-size: 1rem;
+        }
+        .input-group-custom input {
+            padding-left: 40px;
+            height: 48px;
+            border-radius: 10px;
+            border: 1px solid #e1e5ec;
+            font-size: 0.94rem;
+        }
+        .input-group-custom input:focus {
+            border-color: #1a5c8a;
+            box-shadow: 0 0 0 3px rgba(26,92,138,0.12);
+        }
+
+        .btn-login {
+            height: 48px;
+            border-radius: 10px;
+            background: #0d3b66;
+            border: none;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            transition: background 0.15s ease;
+        }
+        .btn-login:hover {
+            background: #0a2d4f;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #b0b8c4;
+            margin-top: 1.5rem;
+        }
+
+        .alert-custom {
+            border-radius: 10px;
+            font-size: 0.88rem;
+            padding: 0.65rem 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <img src="{{ url_for('static', filename='img/sonelgaz.png') }}" alt="Sonelgaz" class="login-logo">
+
+        <div class="login-title">SuiviSec</div>
+        <div class="login-subtitle">Connectez-vous avec vos identifiants Active Directory</div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-danger alert-custom d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <div class="input-group-custom">
+                <i class="bi bi-person-fill"></i>
+                <input type="text" class="form-control" name="username" placeholder="Identifiant AD" required autofocus>
+            </div>
+
+            <div class="input-group-custom">
+                <i class="bi bi-lock-fill"></i>
+                <input type="password" class="form-control" name="password" placeholder="Mot de passe" required>
+            </div>
+
+            <button type="submit" class="btn btn-login btn-primary w-100 text-white mt-2">
+                Se connecter
+            </button>
+        </form>
+
+        <div class="footer-note">
+            © {{ 2026 }} Sonelgaz — Sécurité de l'information
+        </div>
+    </div>
+
+</body>
+</html>

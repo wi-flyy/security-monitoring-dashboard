@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block page_title %}Incidents{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Incidents techniques</h2>
+    <a href="{{ url_for('main.ajouter_incident') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Nouvel incident
+    </a>
+</div>
+
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-success d-flex align-items-center gap-2">
+                <i class="bi bi-check-circle-fill"></i> {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="chart-card p-0">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th class="ps-3">Titre</th>
+                <th>Actif concerné</th>
+                <th>Statut</th>
+                <th>Description</th>
+                <th>Date de détection</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for incident in incidents %}
+            <tr>
+                <td class="ps-3">{{ incident.titre }}</td>
+                <td>{{ incident.actif.nom if incident.actif else '—' }}</td>
+                <td>
+                    {% if incident.statut == 'Ouvert' %}
+                        <span class="badge bg-danger">Ouvert</span>
+                    {% elif incident.statut == 'En cours' %}
+                        <span class="badge bg-warning text-dark">En cours</span>
+                    {% else %}
+                        <span class="badge bg-success">Résolu</span>
+                    {% endif %}
+                </td>
+                <td class="text-truncate" style="max-width: 280px;">{{ incident.description or '—' }}</td>
+                <td>{{ incident.date_detection.strftime('%d/%m/%Y %H:%M') }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">Aucun incident enregistré pour le moment.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

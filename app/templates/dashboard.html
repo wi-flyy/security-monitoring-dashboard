@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="dashboard-header mb-4">
+    <h2 class="fw-bold">Tableau de bord sécurité</h2>
+    <p class="text-muted">Vue d'ensemble — année {{ annee_actuelle }}</p>
+</div>
+
+<!-- Cartes de statistiques -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card border-start border-4 border-primary">
+            <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-bell-fill"></i>
+            </div>
+            <div>
+                <div class="stat-label">Total Alertes</div>
+                <div class="stat-value">{{ total_alertes }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card border-start border-4 border-danger">
+            <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+                <div class="stat-label">Total Incidents</div>
+                <div class="stat-value">{{ total_incidents }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card border-start border-4 border-warning">
+            <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-folder2-open"></i>
+            </div>
+            <div>
+                <div class="stat-label">Incidents Ouverts</div>
+                <div class="stat-value">{{ incidents_ouverts }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card border-start border-4 border-secondary">
+            <div class="stat-icon bg-secondary bg-opacity-10 text-secondary">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div>
+                <div class="stat-label">Employés (AD)</div>
+                <div class="stat-value">{{ total_employes }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Graphiques -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="chart-card">
+            <h6 class="chart-title">Alertes par mois — {{ annee_actuelle }}</h6>
+            <div class="chart-wrapper">
+                <canvas id="chartMois"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="chart-card">
+            <h6 class="chart-title">Répartition par type</h6>
+            <div class="chart-wrapper">
+                <canvas id="chartTypes"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="chart-card">
+            <h6 class="chart-title">Incidents par statut</h6>
+            <div class="chart-wrapper">
+                <canvas id="chartStatut"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="chart-card">
+            <h6 class="chart-title">Top 5 employés (alertes liées)</h6>
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                    <tr class="text-muted small">
+                        <th>Nom</th>
+                        <th>Prénom</th>
+                        <th class="text-end">Nb alertes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for nom, prenom, total in top_employes %}
+                    <tr>
+                        <td>{{ nom }}</td>
+                        <td>{{ prenom }}</td>
+                        <td class="text-end fw-bold">{{ total }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="text-center text-muted py-3">Aucune donnée</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Styles propres au dashboard -->
+<style>
+.stat-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    height: 100%;
+}
+.stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+.stat-label {
+    font-size: 0.8rem;
+    color: #6c757d;
+    margin-bottom: 2px;
+}
+.stat-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #212529;
+}
+.chart-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    height: 100%;
+}
+.chart-title {
+    font-weight: 600;
+    color: #343a40;
+    margin-bottom: 1rem;
+}
+.chart-wrapper {
+    position: relative;
+    height: 280px;
+}
+</style>
+
+<!-- Données injectées par Flask -->
+<script id="dashboard-data" type="application/json">
+{
+    "labels_mois": {{ labels_mois | tojson }},
+    "data_alertes_mois": {{ data_alertes_mois | tojson }},
+    "labels_types": {{ labels_types | tojson }},
+    "data_types": {{ data_types | tojson }},
+    "labels_statut": {{ labels_statut | tojson }},
+    "data_statut": {{ data_statut | tojson }}
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const raw = document.getElementById('dashboard-data');
+    if (!raw) {
+        console.error("Bloc dashboard-data introuvable.");
+        return;
+    }
+    const dashboardData = JSON.parse(raw.textContent);
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+    };
+
+    const elMois = document.getElementById('chartMois');
+    if (elMois) {
+        new Chart(elMois, {
+            type: 'line',
+            data: {
+                labels: dashboardData.labels_mois,
+                datasets: [{
+                    label: 'Alertes',
+                    data: dashboardData.data_alertes_mois,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13,110,253,0.12)',
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 3
+                }]
+            },
+            options: {
+                ...commonOptions,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+
+    const elTypes = document.getElementById('chartTypes');
+    if (elTypes) {
+        new Chart(elTypes, {
+            type: 'doughnut',
+            data: {
+                labels: dashboardData.labels_types,
+                datasets: [{
+                    data: dashboardData.data_types,
+                    backgroundColor: ['#0d6efd', '#dc3545', '#ffc107', '#198754', '#6c757d'],
+                    borderWidth: 0
+                }]
+            },
+            options: commonOptions
+        });
+    }
+
+    const elStatut = document.getElementById('chartStatut');
+    if (elStatut) {
+        new Chart(elStatut, {
+            type: 'bar',
+            data: {
+                labels: dashboardData.labels_statut,
+                datasets: [{
+                    label: 'Incidents',
+                    data: dashboardData.data_statut,
+                    backgroundColor: '#0d6efd',
+                    borderRadius: 6,
+                    maxBarThickness: 40
+                }]
+            },
+            options: {
+                ...commonOptions,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+});
+</script>
+
+
+{% endblock %}

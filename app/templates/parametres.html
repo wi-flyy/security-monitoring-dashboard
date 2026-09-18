@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block page_title %}Paramètres{% endblock %}
+
+{% block content %}
+
+<div class="settings-header mb-4">
+    <h2 class="fw-bold mb-1">Paramètres</h2>
+    <p class="text-muted mb-0">Informations sur votre compte, l'application et la base de données.</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} d-flex align-items-center gap-2 border-0 shadow-sm">
+                <i class="bi bi-info-circle-fill"></i> {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="row g-3 mb-3">
+
+    <!-- ---------- PROFIL ---------- -->
+    <div class="col-lg-6">
+        <div class="settings-card h-100">
+            <div class="settings-card-header">
+                <span class="settings-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-person-fill"></i></span>
+                <span class="settings-card-title">Profil</span>
+            </div>
+            <div class="settings-row">
+                <span class="settings-label">Connecté en tant que</span>
+                <span class="settings-value">{{ current_user.id }}</span>
+            </div>
+            <div class="settings-row border-0">
+                <span class="settings-label">Mode d'authentification</span>
+                <span>
+                    {% if dev_mode %}
+                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis px-3 py-2">
+                            <i class="bi bi-tools"></i> Développement
+                        </span>
+                    {% else %}
+                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis px-3 py-2">
+                            <i class="bi bi-shield-check"></i> Active Directory
+                        </span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ---------- INFOS APPLICATION ---------- -->
+    <div class="col-lg-6">
+        <div class="settings-card h-100">
+            <div class="settings-card-header">
+                <span class="settings-icon bg-info bg-opacity-10 text-info"><i class="bi bi-info-lg"></i></span>
+                <span class="settings-card-title">Application</span>
+            </div>
+            <div class="settings-row">
+                <span class="settings-label">Nom</span>
+                <span class="settings-value">SuiviSec</span>
+            </div>
+            <div class="settings-row">
+                <span class="settings-label">Version</span>
+                <span class="settings-value">1.0.0</span>
+            </div>
+            <div class="settings-row">
+                <span class="settings-label">Serveur LDAP</span>
+                <span class="settings-value">{{ ldap_server or "—" }}</span>
+            </div>
+            <div class="settings-row border-0">
+                <span class="settings-label">Domaine LDAP</span>
+                <span class="settings-value">{{ ldap_domain or "—" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ---------- STATISTIQUES DE LA BASE ---------- -->
+    <div class="col-lg-6">
+        <div class="settings-card h-100">
+            <div class="settings-card-header">
+                <span class="settings-icon bg-secondary bg-opacity-10 text-secondary"><i class="bi bi-database-fill"></i></span>
+                <span class="settings-card-title">Contenu de la base</span>
+            </div>
+            <div class="settings-stats-grid">
+                <div class="settings-stat">
+                    <div class="settings-stat-value">{{ nb_ad }}</div>
+                    <div class="settings-stat-label">Employés</div>
+                </div>
+                <div class="settings-stat">
+                    <div class="settings-stat-value">{{ nb_alertes }}</div>
+                    <div class="settings-stat-label">Alertes</div>
+                </div>
+                <div class="settings-stat">
+                    <div class="settings-stat-value">{{ nb_passeports }}</div>
+                    <div class="settings-stat-label">Passeports</div>
+                </div>
+                <div class="settings-stat">
+                    <div class="settings-stat-value">{{ nb_actifs }}</div>
+                    <div class="settings-stat-label">Actifs</div>
+                </div>
+                <div class="settings-stat">
+                    <div class="settings-stat-value">{{ nb_incidents }}</div>
+                    <div class="settings-stat-label">Incidents</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ---------- ZONE DANGER ---------- -->
+    <div class="col-lg-6">
+        <div class="settings-card danger-zone h-100">
+            <div class="settings-card-header">
+                <span class="settings-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                <span class="settings-card-title text-danger">Zone dangereuse</span>
+            </div>
+            <p class="text-muted small mb-3">
+                Supprime définitivement les données d'une table. À utiliser uniquement pour vider les données de test.
+                Respecte l'ordre : Alertes/Passeports avant Employés, Incidents avant Actifs.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                {% for table, label in [('alertes','Alertes'), ('incidents','Incidents'), ('passeports','Passeports'), ('ad','Employés'), ('actifs','Actifs')] %}
+                <form method="POST" action="{{ url_for('main.vider_table', table=table) }}"
+                      onsubmit="return confirm('Supprimer TOUTES les données de la table {{ label }} ? Cette action est irréversible.');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                        <i class="bi bi-trash3"></i> {{ label }}
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+.settings-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid #eef0f4;
+}
+.settings-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+.settings-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.settings-card-title {
+    font-weight: 600;
+    font-size: 1rem;
+    color: #212529;
+}
+.settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid #f1f3f6;
+    font-size: 0.9rem;
+}
+.settings-label {
+    color: #8a94a6;
+}
+.settings-value {
+    font-weight: 600;
+    color: #212529;
+}
+.settings-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: 0.75rem;
+}
+.settings-stat {
+    text-align: center;
+    background: #f8f9fb;
+    border-radius: 10px;
+    padding: 0.85rem 0.5rem;
+}
+.settings-stat-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #0d3b66;
+}
+.settings-stat-label {
+    font-size: 0.72rem;
+    color: #8a94a6;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-top: 2px;
+}
+.danger-zone {
+    border-color: #f8d7da;
+    background: #fffafa;
+}
+</style>
+
+{% endblock %}

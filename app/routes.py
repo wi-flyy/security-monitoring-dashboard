@@ -1,0 +1,238 @@
+from flask import Blueprint, render_template, redirect, url_for, flash, jsonify, current_app
+from flask_login import login_required
+from app import db
+from app.forms import AlerteForm, IncidentForm
+from sqlalchemy import func, extract
+from datetime import datetime, timezone
+from app.models import Alerte, Incident, AD, Actif, Passeport
+
+main_bp = Blueprint('main', __name__)
+
+
+##this route for the login that takes u after login directly to the dashboard page 
+@main_bp.route('/')
+@login_required
+def accueil():
+    return redirect(url_for('main.dashboard'))
+
+
+##this route is for the dashboard 
+@main_bp.route('/dashboard')
+@login_required
+def dashboard():
+    annee_actuelle = datetime.now(timezone.utc).year
+
+    # ---- Totaux généraux ----
+    total_alertes = Alerte.query.count()
+    total_incidents = Incident.query.count()
+    total_employes = AD.query.count()
+    incidents_ouverts = Incident.query.filter_by(statut='Ouvert').count()
+
+    # ---- Alertes par mois (année en cours) ----
+    mois_expr = extract('month', Alerte.date_detection)
+
+    alertes_par_mois = (
+        Alerte.query
+        .with_entities(
+            mois_expr.label('mois'),
+            func.count(Alerte.id).label('total')
+        )
+        .filter(extract('year', Alerte.date_detection) == annee_actuelle)
+        .group_by(mois_expr)
+        .order_by(mois_expr)
+        .all()
+    )
+
+    labels_mois = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun',
+                    'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
+    data_alertes_mois = [0] * 12
+    for mois, total in alertes_par_mois:
+        data_alertes_mois[int(mois) - 1] = total
+
+    # ---- Répartition des alertes par type ----
+    alertes_par_type = (
+        Alerte.query
+        .with_entities(Alerte.type_alerte, func.count(Alerte.id))
+        .group_by(Alerte.type_alerte)
+        .all()
+    )
+    labels_types = [t[0] for t in alertes_par_type]
+    data_types = [t[1] for t in alertes_par_type]
+
+    # ---- Répartition des incidents par statut (remplace "par gravité") ----
+    incidents_par_statut = (
+        Incident.query
+        .with_entities(Incident.statut, func.count(Incident.id))
+        .group_by(Incident.statut)
+        .all()
+    )
+    labels_statut = [s[0] for s in incidents_par_statut]
+    data_statut = [s[1] for s in incidents_par_statut]
+
+    # ---- Top 5 employés les plus concernés par des alertes ----
+    top_employes = (
+        Alerte.query
+        .with_entities(AD.nom, AD.prenom, func.count(Alerte.id).label('total'))
+        .join(AD, Alerte.ad_id == AD.id)
+        .group_by(AD.id, AD.nom, AD.prenom)
+        .order_by(func.count(Alerte.id).desc())
+        .limit(5)
+        .all()
+    )
+
+    return render_template(
+        'dashboard.html',
+        total_alertes=total_alertes,
+        total_incidents=total_incidents,
+        total_employes=total_employes,
+        incidents_ouverts=incidents_ouverts,
+        labels_mois=labels_mois,
+        data_alertes_mois=data_alertes_mois,
+        labels_types=labels_types,
+        data_types=data_types,
+        labels_statut=labels_statut,
+        data_statut=data_statut,
+        top_employes=top_employes,
+        annee_actuelle=annee_actuelle
+    )
+
+  ##pour la page des alertes 
+@main_bp.route('/alertes')
+@login_required
+def liste_alertes():
+    alertes = Alerte.query.order_by(Alerte.date_detection.desc()).all()
+    return render_template('alertes_liste.html', alertes=alertes)
+
+
+
+##pour la meme page des alertes mais pour ajouter 
+@main_bp.route('/alertes/ajouter', methods=['GET', 'POST'])
+@login_required
+def ajouter_alerte():
+    form = AlerteForm()
+    form.ad_id.choices = [
+        (e.id, f"{e.nom} {e.prenom}") for e in AD.query.order_by(AD.nom).all()
+    ]
+
+    if form.validate_on_submit():
+        alerte = Alerte(
+            ad_id=form.ad_id.data,
+            type_alerte=form.type_alerte.data,
+            source=form.source.data,
+            description=form.description.data
+        )
+        db.session.add(alerte)
+        db.session.commit()
+        flash("Alerte enregistrée avec succès.", "success")
+        return redirect(url_for('main.liste_alertes'))
+
+    return render_template('alertes_ajouter.html', form=form)
+
+
+
+#pour la page des incidents 
+@main_bp.route('/incidents')
+@login_required
+def liste_incidents():
+    incidents = Incident.query.order_by(Incident.date_detection.desc()).all()
+    return render_template('incidents_liste.html', incidents=incidents)
+
+
+
+##pour la meme page des incidents mais pour ajouter 
+@main_bp.route('/incidents/ajouter', methods=['GET', 'POST'])
+@login_required
+def ajouter_incident():
+    form = IncidentForm()
+    form.actif_id.choices = [
+        (a.id, a.nom) for a in Actif.query.order_by(Actif.nom).all()
+    ]
+
+    if form.validate_on_submit():
+        incident = Incident(
+            actif_id=form.actif_id.data,
+            titre=form.titre.data,
+            statut=form.statut.data,
+            description=form.description.data
+        )
+        db.session.add(incident)
+        db.session.commit()
+        flash("Incident enregistré avec succès.", "success")
+        return redirect(url_for('main.liste_incidents'))
+
+    return render_template('incidents_ajouter.html', form=form)
+
+
+    ##cet partie pour les parametres 
+@main_bp.route('/parametres')
+@login_required
+def parametres():
+    return render_template(
+        'parametres.html',
+        ldap_server=current_app.config.get('LDAP_SERVER'),
+        ldap_domain=current_app.config.get('LDAP_DOMAIN'),
+        dev_mode=current_app.config.get('DEV_MODE'),
+        nb_alertes=Alerte.query.count(),
+        nb_incidents=Incident.query.count(),
+        nb_ad=AD.query.count(),
+        nb_passeports=Passeport.query.count(),
+        nb_actifs=Actif.query.count(),
+    )
+
+
+@main_bp.route('/parametres/vider/<table>', methods=['POST'])
+@login_required
+def vider_table(table):
+    tables_autorisees = {
+        'alertes': Alerte,
+        'incidents': Incident,
+        'passeports': Passeport,
+        'ad': AD,
+        'actifs': Actif,
+    }
+
+    modele = tables_autorisees.get(table)
+    if not modele:
+        flash("Table inconnue.", "danger")
+        return redirect(url_for('main.parametres'))
+
+    nb = modele.query.delete()
+    db.session.commit()
+    flash(f"{nb} enregistrement(s) supprimé(s) de la table '{table}'.", "success")
+    return redirect(url_for('main.parametres'))
+
+
+##pour la page des passeports
+@main_bp.route('/passeports')
+@login_required
+def liste_passeports():
+    employes = AD.query.order_by(AD.nom, AD.prenom).all()
+
+    # Pour chaque employé, on récupère son passeport le plus récent (s'il en a un)
+    donnees = []
+    for e in employes:
+        dernier_passeport = (
+            Passeport.query
+            .filter_by(ad_id=e.id)
+            .order_by(Passeport.date_obtention.desc())
+            .first()
+        )
+        donnees.append({'employe': e, 'passeport': dernier_passeport})
+
+    total_employes = len(employes)
+    nb_avec_passeport = sum(1 for d in donnees if d['passeport'])
+    nb_or = sum(1 for d in donnees if d['passeport'] and d['passeport'].niveau == 'Gold')
+    nb_argent = sum(1 for d in donnees if d['passeport'] and d['passeport'].niveau == 'Silver')
+    nb_bronze = sum(1 for d in donnees if d['passeport'] and d['passeport'].niveau == 'Bronze')
+    pct_couverture = round((nb_avec_passeport / total_employes * 100), 1) if total_employes else 0
+
+    return render_template(
+        'passeports_liste.html',
+        donnees=donnees,
+        total_employes=total_employes,
+        nb_avec_passeport=nb_avec_passeport,
+        nb_or=nb_or,
+        nb_argent=nb_argent,
+        nb_bronze=nb_bronze,
+        pct_couverture=pct_couverture
+    )

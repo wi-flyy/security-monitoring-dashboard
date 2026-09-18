@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block page_title %}Nouvel incident{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Nouvel incident</h2>
+    <a href="{{ url_for('main.liste_incidents') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour à la liste
+    </a>
+</div>
+
+<div class="chart-card" style="max-width: 600px;">
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+            {{ form.titre.label(class="form-label fw-semibold") }}
+            {{ form.titre(class="form-control") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.actif_id.label(class="form-label fw-semibold") }}
+            {{ form.actif_id(class="form-select") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.statut.label(class="form-label fw-semibold") }}
+            {{ form.statut(class="form-select") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.description.label(class="form-label fw-semibold") }}
+            {{ form.description(class="form-control", rows=4) }}
+        </div>
+
+        {{ form.submit(class="btn btn-primary w-100") }}
+    </form>
+</div>
+
+{% endblock %}

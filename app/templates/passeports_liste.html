@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block page_title %}Passeports de sécurité{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Passeports de sécurité</h2>
+    <p class="text-muted mb-0">Suivi de la sensibilisation à la sécurité de l'information par employé.</p>
+</div>
+
+<!-- ---------- STATS ---------- -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="pass-stat">
+            <div class="pass-stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="pass-stat-value">{{ total_employes }}</div>
+                <div class="pass-stat-label">Employés</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="pass-stat">
+            <div class="pass-stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-patch-check-fill"></i></div>
+            <div>
+                <div class="pass-stat-value">{{ pct_couverture }}%</div>
+                <div class="pass-stat-label">Ont un passeport</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="pass-stat">
+            <div class="pass-stat-icon" style="background:#fff3cd;color:#b8860b;"><i class="bi bi-trophy-fill"></i></div>
+            <div>
+                <div class="pass-stat-value">{{ nb_or }}</div>
+                <div class="pass-stat-label">Niveau Gold</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="pass-stat">
+            <div class="pass-stat-icon bg-secondary bg-opacity-10 text-secondary"><i class="bi bi-trophy-fill"></i></div>
+            <div>
+                <div class="pass-stat-value">{{ nb_argent }}</div>
+                <div class="pass-stat-label">Niveau Silver</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- BARRE DE RECHERCHE ---------- -->
+<div class="search-bar mb-4">
+    <i class="bi bi-search"></i>
+    <input type="text" id="search-input" placeholder="Rechercher un employé par nom, prénom ou email..." autocomplete="off">
+</div>
+
+<!-- ---------- GRILLE DES EMPLOYÉS ---------- -->
+<div class="row g-3" id="employes-grid">
+    {% for d in donnees %}
+    <div class="col-md-6 col-lg-4 employee-card-wrapper"
+         data-search="{{ (d.employe.nom ~ ' ' ~ d.employe.prenom ~ ' ' ~ d.employe.email) | lower }}">
+        <div class="employee-card">
+            <div class="employee-avatar">
+                {{ d.employe.prenom[0] | upper }}{{ d.employe.nom[0] | upper }}
+            </div>
+            <div class="employee-info">
+                <div class="employee-name">{{ d.employe.prenom }} {{ d.employe.nom }}</div>
+                <div class="employee-dept">{{ d.employe.departement or '—' }}</div>
+            </div>
+            <div class="employee-badge">
+                {% if d.passeport %}
+                    {% if d.passeport.niveau == 'Gold' %}
+                        <span class="badge-passport gold"><i class="bi bi-trophy-fill"></i> Gold</span>
+                    {% elif d.passeport.niveau == 'Silver' %}
+                        <span class="badge-passport silver"><i class="bi bi-trophy-fill"></i> Silver</span>
+                    {% else %}
+                        <span class="badge-passport bronze"><i class="bi bi-trophy-fill"></i> Bronze</span>
+                    {% endif %}
+                    {% if d.passeport.score is not none %}
+                        <div class="employee-score">{{ d.passeport.score }}%</div>
+                    {% endif %}
+                {% else %}
+                    <span class="badge-passport none"><i class="bi bi-dash-circle"></i> Non obtenu</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div id="no-results" class="text-center text-muted py-5" style="display:none;">
+    <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
+    Aucun employé ne correspond à votre recherche.
+</div>
+
+<style>
+.pass-stat {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    height: 100%;
+}
+.pass-stat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+.pass-stat-value { font-size: 1.35rem; font-weight: 700; color: #212529; line-height: 1.1; }
+.pass-stat-label { font-size: 0.78rem; color: #8a94a6; }
+
+.search-bar {
+    position: relative;
+    max-width: 420px;
+}
+.search-bar i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9aa5b5;
+}
+.search-bar input {
+    width: 100%;
+    height: 46px;
+    border-radius: 10px;
+    border: 1px solid #e1e5ec;
+    padding-left: 40px;
+    font-size: 0.92rem;
+    background: #fff;
+}
+.search-bar input:focus {
+    outline: none;
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
+}
+
+.employee-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    height: 100%;
+}
+.employee-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #0d3b66;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+.employee-info { flex: 1; min-width: 0; }
+.employee-name { font-weight: 600; color: #212529; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.employee-dept { font-size: 0.78rem; color: #8a94a6; }
+.employee-badge { text-align: right; flex-shrink: 0; }
+.employee-score { font-size: 0.72rem; color: #8a94a6; margin-top: 3px; }
+
+.badge-passport {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0.35rem 0.65rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.badge-passport.gold { background: #fff3cd; color: #8a6d00; }
+.badge-passport.silver { background: #e9ecef; color: #495057; }
+.badge-passport.bronze { background: #f3e0d0; color: #8a4b1f; }
+.badge-passport.none { background: #f1f3f6; color: #adb5bd; }
+</style>
+
+<script>
+const searchInput = document.getElementById('search-input');
+const cards = document.querySelectorAll('.employee-card-wrapper');
+const noResults = document.getElementById('no-results');
+
+searchInput.addEventListener('input', function () {
+    const query = this.value.trim().toLowerCase();
+    let visibleCount = 0;
+
+    cards.forEach(card => {
+        const match = card.dataset.search.includes(query);
+        card.style.display = match ? '' : 'none';
+        if (match) visibleCount++;
+    });
+
+    noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+});
+</script>
+
+{% endblock %}

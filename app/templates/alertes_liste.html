@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block page_title %}Alertes{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Alertes de sécurité</h2>
+    <a href="{{ url_for('main.ajouter_alerte') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Nouvelle alerte
+    </a>
+</div>
+
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-success d-flex align-items-center gap-2">
+                <i class="bi bi-check-circle-fill"></i> {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="chart-card p-0">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th class="ps-3">Employé</th>
+                <th>Type</th>
+                <th>Source</th>
+                <th>Description</th>
+                <th>Date de détection</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for alerte in alertes %}
+            <tr>
+                <td class="ps-3">{{ alerte.employe.prenom }} {{ alerte.employe.nom }}</td>
+                <td>
+                    {% if alerte.type_alerte == 'phishing' %}
+                        <span class="badge bg-danger">Phishing</span>
+                    {% elif alerte.type_alerte == 'log_suspect' %}
+                        <span class="badge bg-warning text-dark">Connexion suspecte</span>
+                    {% else %}
+                        <span class="badge bg-secondary">{{ alerte.type_alerte }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ alerte.source or '—' }}</td>
+                <td class="text-truncate" style="max-width: 280px;">{{ alerte.description or '—' }}</td>
+                <td>{{ alerte.date_detection.strftime('%d/%m/%Y %H:%M') }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">Aucune alerte enregistrée pour le moment.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
