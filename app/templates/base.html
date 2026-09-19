@@ -145,7 +145,9 @@
             <a class="nav-link {% if request.endpoint in ['main.liste_alertes', 'main.ajouter_alerte'] %}active{% endif %}" href="{{ url_for('main.liste_alertes') }}">
                 <i class="bi bi-bell-fill"></i> Alertes
             </a>
-            <a class="nav-link" href="#"><i class="bi bi-people-fill"></i> Employés (AD)</a>
+            <a class="nav-link {% if request.endpoint in ['main.liste_employes', 'main.ajouter_employe', 'main.modifier_employe', 'main.importer_employes'] %}active{% endif %}" href="{{ url_for('main.liste_employes') }}">
+    <i class="bi bi-people-fill"></i> Employés (AD)
+</a>
             <a class="nav-link {% if request.endpoint == 'main.liste_passeports' %}active{% endif %}" href="{{ url_for('main.liste_passeports') }}">
     <i class="bi bi-patch-check-fill"></i> Passeports
 </a>

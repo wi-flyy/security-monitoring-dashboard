@@ -1,12 +1,12 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, jsonify, current_app
 from flask_login import login_required
 from app import db
-from app.forms import AlerteForm, IncidentForm,  ActifForm
+from app.forms import AlerteForm, IncidentForm,  ActifForm, EmployeForm, ImportCSVForm
 from sqlalchemy import func, extract
 from datetime import datetime, timezone
+import csv
 from app.models import Alerte, Incident, AD, Actif, Passeport
-
-
+import pandas as pd
 
 main_bp = Blueprint('main', __name__)
 
@@ -326,3 +326,141 @@ def supprimer_incident(id):
     db.session.commit()
     flash("Incident supprimé.", "success")
     return redirect(url_for('main.liste_incidents'))
+
+@main_bp.route('/employes')
+@login_required
+def liste_employes():
+    employes = AD.query.order_by(AD.nom, AD.prenom).all()
+
+    donnees = []
+    for e in employes:
+        nb_alertes = Alerte.query.filter_by(ad_id=e.id).count()
+        a_passeport = Passeport.query.filter_by(ad_id=e.id).first() is not None
+        donnees.append({'employe': e, 'nb_alertes': nb_alertes, 'a_passeport': a_passeport})
+
+    return render_template('employes_liste.html', donnees=donnees, total=len(employes))
+
+
+@main_bp.route('/employes/ajouter', methods=['GET', 'POST'])
+@login_required
+def ajouter_employe():
+    form = EmployeForm()
+
+    if form.validate_on_submit():
+        if AD.query.filter_by(email=form.email.data).first():
+            flash("Un employé avec cet email existe déjà.", "danger")
+        else:
+            employe = AD(
+                matricule=form.matricule.data,
+                nom=form.nom.data,
+                prenom=form.prenom.data,
+                email=form.email.data,
+                departement=form.departement.data,
+                region=form.region.data,
+                statut=form.statut.data
+            )
+            db.session.add(employe)
+            db.session.commit()
+            flash("Employé ajouté avec succès.", "success")
+            return redirect(url_for('main.liste_employes'))
+
+    return render_template('employes_ajouter.html', form=form, mode='ajouter')
+
+
+@main_bp.route('/employes/<int:id>/modifier', methods=['GET', 'POST'])
+@login_required
+def modifier_employe(id):
+    employe = AD.query.get_or_404(id)
+    form = EmployeForm(obj=employe)
+
+    if form.validate_on_submit():
+        employe.matricule = form.matricule.data
+        employe.nom = form.nom.data
+        employe.prenom = form.prenom.data
+        employe.email = form.email.data
+        employe.departement = form.departement.data
+        employe.region = form.region.data
+        employe.statut = form.statut.data
+        db.session.commit()
+        flash("Employé modifié avec succès.", "success")
+        return redirect(url_for('main.liste_employes'))
+
+    return render_template('employes_ajouter.html', form=form, mode='modifier')
+
+
+@main_bp.route('/employes/<int:id>/supprimer', methods=['POST'])
+@login_required
+def supprimer_employe(id):
+    employe = AD.query.get_or_404(id)
+
+    if employe.alertes or employe.passeports:
+        flash("Impossible de supprimer : cet employé a des alertes ou passeports liés.", "danger")
+        return redirect(url_for('main.liste_employes'))
+
+    db.session.delete(employe)
+    db.session.commit()
+    flash("Employé supprimé.", "success")
+    return redirect(url_for('main.liste_employes'))
+
+
+@main_bp.route('/employes/importer', methods=['GET', 'POST'])
+@login_required
+def importer_employes():
+    form = ImportCSVForm()
+
+    if form.validate_on_submit():
+        fichier = form.fichier.data
+
+        try:
+            df = pd.read_csv(fichier)
+        except Exception:
+            flash("Impossible de lire le fichier CSV. Vérifie son format.", "danger")
+            return redirect(url_for('main.importer_employes'))
+
+        # Mapping flexible : accepte plusieurs noms de colonnes possibles
+        colonnes = {c.lower().strip(): c for c in df.columns}
+
+        def get_col(*noms_possibles):
+            for nom in noms_possibles:
+                if nom in colonnes:
+                    return colonnes[nom]
+            return None
+
+        col_nom = get_col('nom', 'surname', 'lastname')
+        col_prenom = get_col('prenom', 'prénom', 'givenname', 'firstname')
+        col_email = get_col('email', 'mail', 'emailaddress')
+        col_matricule = get_col('matricule', 'samaccountname', 'employeeid')
+        col_departement = get_col('departement', 'département', 'department')
+        col_region = get_col('region', 'région')
+
+        if not col_nom or not col_prenom or not col_email:
+            flash("Le CSV doit contenir au minimum les colonnes Nom, Prénom et Email.", "danger")
+            return redirect(url_for('main.importer_employes'))
+
+        nb_ajoutes = 0
+        nb_ignores = 0
+
+        for _, ligne in df.iterrows():
+            email = str(ligne[col_email]).strip()
+
+            if AD.query.filter_by(email=email).first():
+                nb_ignores += 1
+                continue
+
+            employe = AD(
+                matricule=str(ligne[col_matricule]).strip() if col_matricule else None,
+                nom=str(ligne[col_nom]).strip(),
+                prenom=str(ligne[col_prenom]).strip(),
+                email=email,
+                departement=str(ligne[col_departement]).strip() if col_departement else None,
+                region=str(ligne[col_region]).strip() if col_region else None,
+                statut='Actif'
+            )
+            db.session.add(employe)
+            nb_ajoutes += 1
+
+        db.session.commit()
+        flash(f"{nb_ajoutes} employé(s) importé(s), {nb_ignores} ignoré(s) (déjà existants).", "success")
+        return redirect(url_for('main.liste_employes'))
+
+    return render_template('employes_importer.html', form=form)

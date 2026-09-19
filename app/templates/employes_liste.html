@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block page_title %}Employés{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Employés (Active Directory)</h2>
+        <p class="text-muted mb-0">{{ total }} employé(s) enregistré(s)</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('main.importer_employes') }}" class="btn btn-outline-primary">
+            <i class="bi bi-upload"></i> Importer un CSV
+        </a>
+        <a href="{{ url_for('main.ajouter_employe') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Ajouter manuellement
+        </a>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} d-flex align-items-center gap-2">
+                <i class="bi bi-info-circle-fill"></i> {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="search-bar mb-4">
+    <i class="bi bi-search"></i>
+    <input type="text" id="search-input" placeholder="Rechercher par nom, prénom, email, département..." autocomplete="off">
+</div>
+
+<div class="chart-card p-0">
+    <table class="table table-hover align-middle mb-0" id="employes-table">
+        <thead class="table-light">
+            <tr>
+                <th class="ps-3">Nom</th>
+                <th>Email</th>
+                <th>Département</th>
+                <th>Région</th>
+                <th>Statut</th>
+                <th>Alertes</th>
+                <th>Passeport</th>
+                <th class="text-end pe-3">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in donnees %}
+            <tr class="employe-row" data-search="{{ (d.employe.nom ~ ' ' ~ d.employe.prenom ~ ' ' ~ d.employe.email ~ ' ' ~ (d.employe.departement or '')) | lower }}">
+                <td class="ps-3 fw-semibold">{{ d.employe.prenom }} {{ d.employe.nom }}</td>
+                <td>{{ d.employe.email }}</td>
+                <td>{{ d.employe.departement or '—' }}</td>
+                <td>{{ d.employe.region or '—' }}</td>
+                <td>
+                    {% if d.employe.statut == 'Actif' %}
+                        <span class="badge bg-success">Actif</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Inactif</span>
+                    {% endif %}
+                </td>
+                <td>{{ d.nb_alertes }}</td>
+                <td>
+                    {% if d.a_passeport %}
+                        <i class="bi bi-patch-check-fill text-success"></i>
+                    {% else %}
+                        <i class="bi bi-dash-circle text-muted"></i>
+                    {% endif %}
+                </td>
+                <td class="text-end pe-3">
+                    <a href="{{ url_for('main.modifier_employe', id=d.employe.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <form method="POST" action="{{ url_for('main.supprimer_employe', id=d.employe.id) }}" class="d-inline"
+                          onsubmit="return confirm('Supprimer cet employé ?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="text-center text-muted py-4">Aucun employé enregistré pour le moment.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+.search-bar { position: relative; max-width: 420px; }
+.search-bar i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9aa5b5; }
+.search-bar input {
+    width: 100%; height: 46px; border-radius: 10px; border: 1px solid #e1e5ec;
+    padding-left: 40px; font-size: 0.92rem; background: #fff;
+}
+.search-bar input:focus { outline: none; border-color: #0d6efd; box-shadow: 0 0 0 3px rgba(13,110,253,0.12); }
+</style>
+
+<script>
+document.getElementById('search-input').addEventListener('input', function () {
+    const query = this.value.trim().toLowerCase();
+    document.querySelectorAll('.employe-row').forEach(row => {
+        row.style.display = row.dataset.search.includes(query) ? '' : 'none';
+    });
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block page_title %}Employé{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">{{ "Modifier l'employé" if mode == "modifier" else "Ajouter un employé" }}</h2>
+    <a href="{{ url_for('main.liste_employes') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour à la liste
+    </a>
+</div>
+
+<div class="chart-card" style="max-width: 600px;">
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+            {{ form.matricule.label(class="form-label fw-semibold") }}
+            {{ form.matricule(class="form-control") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.nom.label(class="form-label fw-semibold") }}
+            {{ form.nom(class="form-control") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.prenom.label(class="form-label fw-semibold") }}
+            {{ form.prenom(class="form-control") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.email.label(class="form-label fw-semibold") }}
+            {{ form.email(class="form-control") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.departement.label(class="form-label fw-semibold") }}
+            {{ form.departement(class="form-control") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.region.label(class="form-label fw-semibold") }}
+            {{ form.region(class="form-control", placeholder="Ex: STOS") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.statut.label(class="form-label fw-semibold") }}
+            {{ form.statut(class="form-select") }}
+        </div>
+
+        {{ form.submit(class="btn btn-primary w-100", value="Modifier" if mode == "modifier" else "Enregistrer") }}
+    </form>
+</div>
+
+{% endblock %}

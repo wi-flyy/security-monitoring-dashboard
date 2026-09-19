@@ -1,6 +1,7 @@
 from flask_wtf import FlaskForm
 from wtforms import SelectField, TextAreaField, StringField, SubmitField, FloatField
 from wtforms.validators import DataRequired, Length, Optional, NumberRange
+from flask_wtf.file import FileField, FileAllowed, FileRequired
 
 
 ## pour la page des alertes
@@ -94,3 +95,29 @@ class ActifForm(FlaskForm):
 
     submit = SubmitField('Enregistrer')
     
+    from flask_wtf.file import FileField, FileAllowed, FileRequired
+
+
+class EmployeForm(FlaskForm):
+    matricule = StringField('Matricule', validators=[Optional(), Length(max=50)])
+    nom = StringField('Nom', validators=[DataRequired(), Length(max=100)])
+    prenom = StringField('Prénom', validators=[DataRequired(), Length(max=100)])
+    email = StringField('Email', validators=[DataRequired(), Length(max=150)])
+    departement = StringField('Département', validators=[Optional(), Length(max=100)])
+    region = StringField('Région', validators=[Optional(), Length(max=100)])
+
+    statut = SelectField(
+        'Statut',
+        choices=[('Actif', 'Actif'), ('Inactif', 'Inactif')],
+        validators=[DataRequired()]
+    )
+
+    submit = SubmitField('Enregistrer')
+
+
+class ImportCSVForm(FlaskForm):
+    fichier = FileField(
+        'Fichier CSV',
+        validators=[FileRequired(), FileAllowed(['csv'], 'Fichier CSV uniquement.')]
+    )
+    submit = SubmitField('Importer')

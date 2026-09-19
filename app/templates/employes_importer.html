@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block page_title %}Importer des employés{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Importer un fichier CSV</h2>
+    <a href="{{ url_for('main.liste_employes') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour à la liste
+    </a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="chart-card" style="max-width: 600px;">
+    <p class="text-muted small">
+        Le fichier doit contenir au minimum les colonnes <strong>Nom</strong>, <strong>Prénom</strong> et <strong>Email</strong>
+        (les colonnes AD comme <code>Surname</code>, <code>GivenName</code>, <code>mail</code>, <code>SamAccountName</code> sont aussi reconnues).
+        Les employés déjà présents (même email) seront ignorés automatiquement.
+    </p>
+
+    <form method="POST" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+            {{ form.fichier.label(class="form-label fw-semibold") }}
+            {{ form.fichier(class="form-control") }}
+        </div>
+        {{ form.submit(class="btn btn-primary w-100") }}
+    </form>
+</div>
+
+{% endblock %}
