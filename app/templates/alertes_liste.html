@@ -29,10 +29,12 @@
                 <th>Source</th>
                 <th>Description</th>
                 <th>Date de détection</th>
+                <th class="text-end pe-3">Actions</th>
             </tr>
         </thead>
         <tbody>
             {% for alerte in alertes %}
+            
             <tr>
                 <td class="ps-3">{{ alerte.employe.prenom }} {{ alerte.employe.nom }}</td>
                 <td>
@@ -47,10 +49,21 @@
                 <td>{{ alerte.source or '—' }}</td>
                 <td class="text-truncate" style="max-width: 280px;">{{ alerte.description or '—' }}</td>
                 <td>{{ alerte.date_detection.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td class="text-end pe-3">
+           <a href="{{ url_for('main.modifier_alerte', id=alerte.id) }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-pencil"></i>
+           </a>
+          <form method="POST" action="{{ url_for('main.supprimer_alerte', id=alerte.id) }}" class="d-inline"
+          onsubmit="return confirm('Supprimer cette alerte ?');">
+          <button type="submit" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-trash"></i>
+          </button>
+          </form>
+</td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="5" class="text-center text-muted py-4">Aucune alerte enregistrée pour le moment.</td>
+                <td colspan="6" class="text-center text-muted py-4">Aucune alerte enregistrée pour le moment.</td>
             </tr>
             {% endfor %}
         </tbody>

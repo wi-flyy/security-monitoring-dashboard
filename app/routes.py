@@ -128,7 +128,7 @@ def ajouter_alerte():
         flash("Alerte enregistrée avec succès.", "success")
         return redirect(url_for('main.liste_alertes'))
 
-    return render_template('alertes_ajouter.html', form=form)
+    return render_template('alertes_ajouter.html', form=form, mode='ajouter')
 
 
 
@@ -162,7 +162,7 @@ def ajouter_incident():
         flash("Incident enregistré avec succès.", "success")
         return redirect(url_for('main.liste_incidents'))
 
-    return render_template('incidents_ajouter.html', form=form)
+    return render_template('incidents_ajouter.html', form=form, mode='ajouter')
 
 
     ##cet partie pour les parametres 
@@ -265,3 +265,64 @@ def ajouter_actif():
         return redirect(url_for('main.liste_actifs'))
 
     return render_template('actifs_ajouter.html', form=form)
+
+@main_bp.route('/alertes/<int:id>/modifier', methods=['GET', 'POST'])
+@login_required
+def modifier_alerte(id):
+    alerte = Alerte.query.get_or_404(id)
+    form = AlerteForm(obj=alerte)
+    form.ad_id.choices = [
+        (e.id, f"{e.nom} {e.prenom}") for e in AD.query.order_by(AD.nom).all()
+    ]
+
+    if form.validate_on_submit():
+        alerte.ad_id = form.ad_id.data
+        alerte.type_alerte = form.type_alerte.data
+        alerte.source = form.source.data
+        alerte.description = form.description.data
+        db.session.commit()
+        flash("Alerte modifiée avec succès.", "success")
+        return redirect(url_for('main.liste_alertes'))
+
+    return render_template('alertes_ajouter.html', form=form, mode='modifier')
+
+
+@main_bp.route('/alertes/<int:id>/supprimer', methods=['POST'])
+@login_required
+def supprimer_alerte(id):
+    alerte = Alerte.query.get_or_404(id)
+    db.session.delete(alerte)
+    db.session.commit()
+    flash("Alerte supprimée.", "success")
+    return redirect(url_for('main.liste_alertes'))
+
+
+@main_bp.route('/incidents/<int:id>/modifier', methods=['GET', 'POST'])
+@login_required
+def modifier_incident(id):
+    incident = Incident.query.get_or_404(id)
+    form = IncidentForm(obj=incident)
+    form.actif_id.choices = [
+        (a.id, a.nom) for a in Actif.query.order_by(Actif.nom).all()
+    ]
+
+    if form.validate_on_submit():
+        incident.actif_id = form.actif_id.data
+        incident.titre = form.titre.data
+        incident.statut = form.statut.data
+        incident.description = form.description.data
+        db.session.commit()
+        flash("Incident modifié avec succès.", "success")
+        return redirect(url_for('main.liste_incidents'))
+
+    return render_template('incidents_ajouter.html', form=form, mode='modifier')
+
+
+@main_bp.route('/incidents/<int:id>/supprimer', methods=['POST'])
+@login_required
+def supprimer_incident(id):
+    incident = Incident.query.get_or_404(id)
+    db.session.delete(incident)
+    db.session.commit()
+    flash("Incident supprimé.", "success")
+    return redirect(url_for('main.liste_incidents'))

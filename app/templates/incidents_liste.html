@@ -29,10 +29,12 @@
                 <th>Statut</th>
                 <th>Description</th>
                 <th>Date de détection</th>
+                <th class="text-end pe-3">Actions</th>
             </tr>
         </thead>
         <tbody>
             {% for incident in incidents %}
+            
             <tr>
                 <td class="ps-3">{{ incident.titre }}</td>
                 <td>{{ incident.actif.nom if incident.actif else '—' }}</td>
@@ -47,10 +49,21 @@
                 </td>
                 <td class="text-truncate" style="max-width: 280px;">{{ incident.description or '—' }}</td>
                 <td>{{ incident.date_detection.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td class="text-end pe-3">
+    <a href="{{ url_for('main.modifier_incident', id=incident.id) }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-pencil"></i>
+    </a>
+    <form method="POST" action="{{ url_for('main.supprimer_incident', id=incident.id) }}" class="d-inline"
+          onsubmit="return confirm('Supprimer cet incident ?');">
+        <button type="submit" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-trash"></i>
+        </button>
+    </form>
+</td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="5" class="text-center text-muted py-4">Aucun incident enregistré pour le moment.</td>
+                <td colspan="6" class="text-center text-muted py-4">Aucun incident enregistré pour le moment.</td>
             </tr>
             {% endfor %}
         </tbody>

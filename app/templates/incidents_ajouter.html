@@ -4,7 +4,7 @@
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold mb-0">Nouvel incident</h2>
+    <h2 class="fw-bold mb-0">{{ "Modifier l'incident" if mode == "modifier" else "Nouvel incident" }}</h2>
     <a href="{{ url_for('main.liste_incidents') }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i> Retour à la liste
     </a>
@@ -34,7 +34,7 @@
             {{ form.description(class="form-control", rows=4) }}
         </div>
 
-        {{ form.submit(class="btn btn-primary w-100") }}
+        {{ form.submit(class="btn btn-primary w-100", value="Modifier" if mode == "modifier" else "Enregistrer") }}
     </form>
 </div>
 
