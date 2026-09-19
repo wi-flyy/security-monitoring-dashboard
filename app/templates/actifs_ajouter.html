@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block page_title %}Nouvel actif{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Nouvel actif</h2>
+    <a href="{{ url_for('main.liste_actifs') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour à la liste
+    </a>
+</div>
+
+<div class="chart-card" style="max-width: 600px;">
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+            {{ form.nom.label(class="form-label fw-semibold") }}
+            {{ form.nom(class="form-control", placeholder="Ex: Serveur-Web-02") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.type_actif.label(class="form-label fw-semibold") }}
+            {{ form.type_actif(class="form-select") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.criticite.label(class="form-label fw-semibold") }}
+            {{ form.criticite(class="form-select") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.departement.label(class="form-label fw-semibold") }}
+            {{ form.departement(class="form-control", placeholder="Ex: IT Réseau") }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.statut.label(class="form-label fw-semibold") }}
+            {{ form.statut(class="form-select") }}
+        </div>
+
+        {{ form.submit(class="btn btn-primary w-100") }}
+    </form>
+</div>
+
+{% endblock %}

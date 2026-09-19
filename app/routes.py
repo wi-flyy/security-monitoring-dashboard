@@ -1,10 +1,12 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, jsonify, current_app
 from flask_login import login_required
 from app import db
-from app.forms import AlerteForm, IncidentForm
+from app.forms import AlerteForm, IncidentForm,  ActifForm
 from sqlalchemy import func, extract
 from datetime import datetime, timezone
 from app.models import Alerte, Incident, AD, Actif, Passeport
+
+
 
 main_bp = Blueprint('main', __name__)
 
@@ -236,3 +238,30 @@ def liste_passeports():
         nb_bronze=nb_bronze,
         pct_couverture=pct_couverture
     )
+
+@main_bp.route('/actifs')
+@login_required
+def liste_actifs():
+    actifs = Actif.query.order_by(Actif.nom).all()
+    return render_template('actifs_liste.html', actifs=actifs)
+
+
+@main_bp.route('/actifs/ajouter', methods=['GET', 'POST'])
+@login_required
+def ajouter_actif():
+    form = ActifForm()
+
+    if form.validate_on_submit():
+        actif = Actif(
+            nom=form.nom.data,
+            type_actif=form.type_actif.data,
+            criticite=form.criticite.data,
+            departement=form.departement.data,
+            statut=form.statut.data
+        )
+        db.session.add(actif)
+        db.session.commit()
+        flash("Actif enregistré avec succès.", "success")
+        return redirect(url_for('main.liste_actifs'))
+
+    return render_template('actifs_ajouter.html', form=form)

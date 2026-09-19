@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block page_title %}Actifs{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Actifs (infrastructure)</h2>
+    <a href="{{ url_for('main.ajouter_actif') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Nouvel actif
+    </a>
+</div>
+
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-success d-flex align-items-center gap-2">
+                <i class="bi bi-check-circle-fill"></i> {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="chart-card p-0">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th class="ps-3">Nom</th>
+                <th>Type</th>
+                <th>Criticité</th>
+                <th>Département</th>
+                <th>Statut</th>
+                <th>Incidents liés</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for actif in actifs %}
+            <tr>
+                <td class="ps-3 fw-semibold">{{ actif.nom }}</td>
+                <td>{{ actif.type_actif }}</td>
+                <td>
+                    {% if actif.criticite == 'Critique' %}
+                        <span class="badge bg-danger">Critique</span>
+                    {% elif actif.criticite == 'Haute' %}
+                        <span class="badge bg-warning text-dark">Haute</span>
+                    {% elif actif.criticite == 'Moyenne' %}
+                        <span class="badge bg-info text-dark">Moyenne</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Faible</span>
+                    {% endif %}
+                </td>
+                <td>{{ actif.departement or '—' }}</td>
+                <td>
+                    {% if actif.statut == 'En production' %}
+                        <span class="badge bg-success">En production</span>
+                    {% elif actif.statut == 'En maintenance' %}
+                        <span class="badge bg-warning text-dark">En maintenance</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Hors service</span>
+                    {% endif %}
+                </td>
+                <td>{{ actif.incidents | length }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">Aucun actif enregistré pour le moment.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

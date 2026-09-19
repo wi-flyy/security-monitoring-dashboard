@@ -53,5 +53,44 @@ class IncidentForm(FlaskForm):
 
     submit = SubmitField('Enregistrer')
 
+class ActifForm(FlaskForm):
+    nom = StringField('Nom', validators=[DataRequired(), Length(max=150)])
 
+    type_actif = SelectField(
+        "Type",
+        choices=[
+            ('Serveur', 'Serveur'),
+            ('Application', 'Application'),
+            ('Poste de travail', 'Poste de travail'),
+            ('Équipement réseau', 'Équipement réseau'),
+            ('Base de données', 'Base de données'),
+            ('Autre', 'Autre')
+        ],
+        validators=[DataRequired()]
+    )
+
+    criticite = SelectField(
+        'Criticité',
+        choices=[
+            ('Faible', 'Faible'),
+            ('Moyenne', 'Moyenne'),
+            ('Haute', 'Haute'),
+            ('Critique', 'Critique')
+        ],
+        validators=[DataRequired()]
+    )
+
+    departement = StringField('Département', validators=[Optional(), Length(max=100)])
+
+    statut = SelectField(
+        'Statut',
+        choices=[
+            ('En production', 'En production'),
+            ('Hors service', 'Hors service'),
+            ('En maintenance', 'En maintenance')
+        ],
+        validators=[DataRequired()]
+    )
+
+    submit = SubmitField('Enregistrer')
     

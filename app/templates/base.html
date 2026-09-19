@@ -153,7 +153,9 @@
 
         <div class="nav-section-title">Infrastructure</div>
         <div class="nav flex-column">
-            <a class="nav-link" href="#"><i class="bi bi-hdd-stack-fill"></i> Actifs</a>
+            <a class="nav-link {% if request.endpoint in ['main.liste_actifs', 'main.ajouter_actif'] %}active{% endif %}" href="{{ url_for('main.liste_actifs') }}">
+    <i class="bi bi-hdd-stack-fill"></i> Actifs
+</a>
             <a class="nav-link {% if request.endpoint in ['main.liste_incidents', 'main.ajouter_incident'] %}active{% endif %}" href="{{ url_for('main.liste_incidents') }}">
                 <i class="bi bi-exclamation-triangle-fill"></i> Incidents
             </a>
