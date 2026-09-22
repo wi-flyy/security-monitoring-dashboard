@@ -134,4 +134,4 @@ waitress-serve --port=5000 run:app
 
 ## Auteur
 
-Projet réalisé par **[Ton nom]** dans le cadre d'un stage de cybersécurité au sein de **Sonelgaz**, 2026.
+Projet réalisé par **Ferdj Wissam** dans le cadre d'un stage de cybersécurité au sein de **Sonelgaz**, 2026.
